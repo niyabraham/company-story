@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A company’s story</title>
+<meta name="description" content="A company’s official filings, turned into a story you can read in a minute.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 9h3v5H2zM6.5 6h3v8h-3zM11 2h3v12h-3z' fill='%232447a8'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the story</a>
+<header class="top">
+  <div class="wrap top-row">
+    <nav aria-label="On this page" id="nav" hidden>
+      <a href="#money">Money</a>
+      <a href="#years">Years</a>
+      <a href="#problems">Problems</a>
+      <a href="#filings">All filings</a>
+    </nav>
+    <button type="button" class="button" id="open-input">Try another file</button>
+  </div>
+</header>
+
+<main id="main" tabindex="-1"><p class="wrap loading">Reading the filings…</p></main>
+<noscript><p class="wrap">This page needs JavaScript to read the filings.</p></noscript>
+
+<footer class="wrap foot" id="foot"></footer>
+
+<dialog id="input" aria-labelledby="input-title">
+  <form method="dialog" id="input-form" novalidate>
+    <div class="dialog-head">
+      <h2 id="input-title">Read another company’s filings</h2>
+      <button type="button" class="plain" id="close-input">Close</button>
+    </div>
+    <p>Choose a JSON file in the same layout, or paste its text. It stays in your browser and is not uploaded.</p>
+    <label for="file">JSON file</label>
+    <input type="file" id="file" accept=".json,application/json">
+    <label for="text">Or paste the text</label>
+    <textarea id="text" rows="6" spellcheck="false" aria-describedby="input-error"></textarea>
+    <p class="error" id="input-error" role="alert"></p>
+    <button type="submit" class="button solid">Tell the story</button>
+    <fieldset>
+      <legend>Or see how the page handles</legend>
+      <button type="button" class="button" data-example="empty">No filings</button>
+      <button type="button" class="button" data-example="wrong">Wrong data</button>
+      <button type="button" class="button" data-example="long">40 years of filings</button>
+      <button type="button" class="button" data-example="original">The original company</button>
+    </fieldset>
+  </form>
+</dialog>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

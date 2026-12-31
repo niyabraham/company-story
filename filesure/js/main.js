@@ -21,7 +21,8 @@ function show(company) {
     const story = tellStory(record);
     document.title = `${company.name}: the company’s story`;
     showStory(main, record, story);
-    $('nav').querySelector('[href="#money"]').hidden = !record.years.length;
+    $('nav').querySelector('[href="#years"]').hidden = !record.years.length;
+    $('nav').querySelector('[href="#story"]').hidden = !story.chapters.length;
   }
   $('foot').textContent = company.note;
 }
@@ -86,22 +87,26 @@ for (const button of document.querySelectorAll('[data-example]')) {
   button.addEventListener('click', async () => {
     const name = button.dataset.example;
     if (name === 'original') await loadOriginal();
-// The sections did not exist when the browser first looked for the #link.
-if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
     else show(readCompany(examples[name]()));
     finish();
   });
 }
 
-// A link to a year that is folded away should open the list first.
+// A link to something folded away or filtered out should reveal it first.
+function reveal(hash) {
+  const target = hash.length > 1 && document.getElementById(hash.slice(1));
+  if (!target) return null;
+  if (target.hidden) document.querySelector('[data-group="all"]')?.click();
+  if (target.tagName === 'DETAILS') target.open = true;
+  if (target.id === 'filings') target.querySelector('details').open = true;
+  return target;
+}
+
 document.addEventListener('click', (event) => {
   const link = event.target.closest('a[href^="#"]');
-  const target = link && document.getElementById(link.getAttribute('href').slice(1));
-  if (!target) return;
-  if (target.hidden) target.parentElement.querySelectorAll(':scope > [hidden]').forEach((el) => { el.hidden = false; });
-  if (target.id === 'filings') target.querySelector('details').open = true;
+  if (link) reveal(link.getAttribute('href'));
 });
 
 await loadOriginal();
 // The sections did not exist when the browser first looked for the #link.
-if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+reveal(location.hash)?.scrollIntoView();

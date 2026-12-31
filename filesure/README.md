@@ -12,7 +12,7 @@ Each step hands its result to the next. Only the last one touches the page.
 | Read | `js/read.js` | Check the file, read the dates, convert every amount to rupees |
 | Audit | `js/audit.js` | Find problems, decide what to do, record each decision |
 | Tell | `js/story.js` | Turn the checked record into sentences |
-| Show | `js/view.js`, `js/chart.js` | Put the story on the page |
+| Show | `js/view.js`, `js/player.js`, `js/pile.js` | Put the story on the page |
 
 `js/main.js` connects them. `js/format.js` writes money and dates. `js/examples.js` holds the test inputs.
 There is no framework, no build step and no dependency.
@@ -36,6 +36,12 @@ There is no framework, no build step and no dependency.
 A unit is changed only when a year is more than 10 times away from both neighbouring years, and another
 unit brings it within 3 times of both. The first and last years have one neighbour, so they only get a warning.
 
+## The pile of boxes
+
+The company makes packaging, so its sales are drawn as boxes you can count. One box is a round amount
+(₹10 lakh here), picked so that the largest year needs no more than 120. The green part is profit.
+Switch to “As filed” on 2023-24 and the pile falls to one box, which shows the wrong unit at a glance.
+
 ## Run it
 
 ```
@@ -47,5 +53,6 @@ To see empty, wrong and very long input, choose “Try another file” on the pa
 
 ## Credits
 
-Typeface: Anek Latin by Ek Type, under the SIL Open Font License (`fonts/LICENSE.txt`).
+The colours and typeface follow filesure.in, so the page would sit naturally beside it.
+Typeface: Geist by Vercel, under the SIL Open Font License (`fonts/LICENSE.txt`).
 AI conversations for this project are in `ai-chats/`.

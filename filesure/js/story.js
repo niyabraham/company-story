@@ -23,14 +23,14 @@ export function shortName(name) {
 function headline(record, filled) {
   const short = shortName(record.name);
   const name = short.length > 45 ? 'This company' : short; // the full name sits just above
-  if (filled.length < 2) return name === short ? `The story of ${name}` : 'This company’s story';
+  if (filled.length < 2) return { start: 'The story of ', key: name === short ? name : 'this company', end: '' };
   const [a, b] = [filled[0], filled.at(-1)];
   const n = fyStart(b.fy) - fyStart(a.fy);
   const change = b.revenue / Math.max(1, a.revenue);
   const verb = change > 1.1 ? 'grew' : change < 0.9 ? 'shrank' : null;
   return verb
-    ? `${name} ${verb} from ${money(a.revenue)} to ${money(b.revenue)} in ${plural(n, 'year')}`
-    : `${name} stayed at about ${money(b.revenue)} over ${plural(n, 'year')}`;
+    ? { start: `${name} ${verb} from ${money(a.revenue)} to `, key: money(b.revenue), end: ` in ${plural(n, 'year')}` }
+    : { start: `${name} stayed at about `, key: money(b.revenue), end: ` over ${plural(n, 'year')}` };
 }
 
 function summary(record, filled) {
@@ -158,8 +158,15 @@ function describe(year, prev, hadLoss) {
   else if (ratio < 0.99) title = 'Smaller, but in profit';
   else if (ratio >= 1.95) title = 'Sales doubled';
   else title = year.profit > prev.profit ? 'More sales, more profit' : 'More sales, less profit';
-  return { title, text: `${move}, with ${result}.` };
+  // Percentages only make sense against the year just before, and between two profits.
+  const growth = span === 1 ? {
+    revenue: percent(year.revenue, prev.revenue),
+    profit: year.profit > 0 && prev.profit > 0 ? percent(year.profit, prev.profit) : null,
+  } : null;
+  return { title, text: `${move}, with ${result}.`, growth };
 }
+
+const percent = (now, before) => (before > 0 ? Math.round((now / before - 1) * 100) || null : null);
 
 function eventText(r) {
   const x = r.raw;

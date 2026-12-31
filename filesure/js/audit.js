@@ -53,6 +53,7 @@ function removeRepeats(filings, add) {
         found: `${row.id} is listed two times with the same details${styles
           ? `. Only the way the date is written differs: “${first.raw.filed}” and “${row.raw.filed}”` : ''}.`,
         did: 'We counted it once.',
+        picture: { type: 'swap', from: `${row.id}, ${row.id}`, to: row.id },
         sure: 'Certain',
       });
     } else {
@@ -88,6 +89,7 @@ function checkDates(rows, add) {
       found: `Most dates put the year first. ${example.id} has “${example.raw.filed}” instead.`,
       did: `We read it day first, the usual way in India: ${longDate(example.filed)}.`,
       sure: unclear ? 'Likely' : 'Certain',
+      picture: { type: 'swap', from: String(example.raw.filed), to: longDate(example.filed) },
     });
   }
   const bad = rows.filter((r) => !r.filed);
@@ -129,7 +131,9 @@ function chooseAccounts(rows, add) {
   for (const [fy, options] of byYear) {
     options.sort((a, b) => (a.revised - b.revised) || (a.filed ?? '').localeCompare(b.filed ?? ''));
     const last = options.at(-1);
-    chosen.push({ fy, row: last, revenue: last.revenue, profit: last.profit, changes: [] });
+    const { revenue, profit } = options[0];
+    // asFiled keeps the first figures filed, so a reader can compare them with ours.
+    chosen.push({ fy, row: last, revenue: last.revenue, profit: last.profit, asFiled: { revenue, profit }, changes: [] });
     if (options.length === 1) continue;
 
     const first = options[0];
@@ -143,7 +147,7 @@ function chooseAccounts(rows, add) {
         ? 'We used the revised figures, because they replace the first set.'
         : 'We used the latest set. Nothing in the filing says which one is final.',
       sure: last.revised ? 'Certain' : 'Cannot tell',
-      before: money(first.revenue), after: money(last.revenue),
+      picture: { type: 'swap', from: money(first.revenue), to: money(last.revenue) },
     });
   }
   return chosen.sort((a, b) => fyStart(a.fy) - fyStart(b.fy));
@@ -177,7 +181,7 @@ function fixUnits(accounts, add) {
       found: `The accounts say revenue was ${typed} ${year.row.unit}, which is ${money(wasRevenue)}. The years on either side were ${money(near[0])} and ${money(near[1])}.`,
       did: `We read the figures as ${best.unit}: revenue ${money(year.revenue)}, profit ${money(year.profit)}. That fits both neighbouring years.`,
       sure: 'Very likely',
-      before: money(wasRevenue), after: money(year.revenue),
+      picture: { type: 'swap', from: `${typed} ${year.row.unit}`, to: `${typed} ${best.unit}` },
     });
   });
 
@@ -203,6 +207,7 @@ function fixUnits(accounts, add) {
       found: `Figures are in ${list(units)}, depending on the year. Read side by side, the raw numbers are misleading.`,
       did: 'We converted everything to rupees first, then show it in lakh and crore.',
       sure: 'Certain',
+      picture: { type: 'join', from: units, to: '₹' },
     });
   }
 }
@@ -226,11 +231,18 @@ function fillYears(accounts, add) {
       title: one ? `There are no accounts for ${missing[0]}` : `${capital(plural(missing.length, 'year'))} have no accounts`,
       found: one ? 'The years before and after are here, but this one is not.'
         : `Nothing on file for ${missing.length > 8 ? `${missing.slice(0, 8).join(', ')} and ${missing.length - 8} more` : list(missing)}.`,
+      picture: { type: 'row', items: around(years, missing[0]) },
       did: 'We left a gap. We did not estimate the figures, and we compare the next year with the last one on file.',
       sure: 'Cannot tell',
     });
   }
   return years;
+}
+
+// The missing year with one year either side, for the picture.
+function around(years, fy) {
+  const i = years.findIndex((y) => y.fy === fy);
+  return years.slice(i - 1, i + 2).map((y) => ({ text: y.fy, state: y.missing ? 'gone' : 'ok' }));
 }
 
 // ---------- events that cannot be right ----------
@@ -257,6 +269,7 @@ function checkLoans(rows, add) {
     add({
       kind: 'loan-order', outcome: 'open', ids: [loan.id, paid.id],
       title: 'A loan was repaid before it was taken',
+      picture: { type: 'line', items: [{ name: 'Repaid', at: monthYear(paid.filed), bad: true }, { name: 'Taken', at: monthYear(loan.filed) }] },
       found: `The ${money(loan.raw.amount_inr)} loan from ${loan.raw.lender} was registered on ${longDate(loan.filed)}, but its repayment is dated ${longDate(paid.filed)}.`,
       did: `We do not place the repayment in any year.${hint
         ? ` Its filing number falls between filings from ${monthYear(hint[0])} and ${monthYear(hint[1])}, so that may be the real time.` : ''} Check the loan’s closing document before relying on it.`,
@@ -310,6 +323,7 @@ function checkLateAccounts(rows, add) {
     const covid = fy === '2019-20' && r.filed <= '2021-01-30';
     add({
       kind: 'late', outcome: 'note', ids: [r.id], fy,
+      picture: { type: 'line', items: [{ name: 'Usual last date', at: longDate(due) }, { name: 'Filed', at: longDate(r.filed) }] },
       title: covid ? `The ${fy} accounts look late, but may not be` : `The ${fy} accounts were filed late`,
       found: `They came in on ${longDate(r.filed)}, ${days} days after the usual last date of 30 October.`,
       did: covid
@@ -327,6 +341,7 @@ function checkAnnualReturns(rows, accounts, add) {
   const shown = missing.length > 8 ? `${missing.slice(0, 8).join(', ')} and ${missing.length - 8} more` : list(missing);
   add({
     kind: 'returns', outcome: 'note',
+    picture: { type: 'dots', on: accounts.length - missing.length, total: accounts.length, name: 'annual returns on file' },
     title: `${capital(plural(missing.length, 'annual return'))} ${missing.length === 1 ? 'is' : 'are'} not in this file`,
     found: `Accounts are on file for ${shown}, but the annual return, which lists shareholders, is not.`,
     did: 'We show shareholder numbers only for the years that have them. The returns may exist and be missing only from this file.',
@@ -344,6 +359,7 @@ function checkShortFirstYear(rows, accounts, add) {
   add({
     kind: 'short-year', outcome: 'note', ids: [accounts[0].row.id], fy: accounts[0].fy,
     title: `${accounts[0].fy} was not a full year`,
+    picture: { type: 'dots', on: months, total: 12, name: 'months' },
     found: `The company began on ${longDate(start.filed)}, so its first accounts cover about ${plural(months, 'month')}.`,
     did: 'We show the figures as filed. The jump into the second year looks bigger than it really was.',
     sure: 'Certain',
@@ -362,6 +378,7 @@ function checkNumberOrder(rows, add) {
   add({
     kind: 'order', outcome: 'note', ids: [a.id, b.id],
     title: 'Some filing numbers do not follow the dates',
+    picture: { type: 'line', items: [{ name: b.id, at: longDate(b.filed) }, { name: a.id, at: longDate(a.filed) }] },
     found: `${a.id} is dated ${longDate(a.filed)}, but the next number, ${b.id}, is dated earlier, on ${longDate(b.filed)}.${odd.length > 1 ? ` The same happens ${plural(odd.length - 1, 'more time')}.` : ''}`,
     did: 'We ordered the story by date, not by number.',
     sure: 'Cannot tell',

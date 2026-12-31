@@ -5,6 +5,7 @@ import { parseText, parseDate, normaliseYear, readCompany, InputError } from '..
 import { audit } from '../js/audit.js';
 import { tellStory } from '../js/story.js';
 import { money } from '../js/format.js';
+import { boxSize } from '../js/pile.js';
 import { examples } from '../js/examples.js';
 
 const original = audit(parseText(readFileSync(new URL('../data/filings.json', import.meta.url), 'utf8')));
@@ -78,4 +79,9 @@ test('bad input gives a clear message', () => {
 test('odd data never crashes the story', () => {
   for (const make of Object.values(examples)) tellStory(audit(readCompany(make())));
   tellStory(run([null, 5, [], {}, { form: 'Incorporation', filed: '2020-05-01', directors: 'Someone' }, { form: 'Loan repaid', filed: '2020-01-01' }]));
+});
+
+test('a box is a round amount, and the pile stays countable', () => {
+  assert.equal(boxSize(112460000), 1000000);
+  for (const v of [1, 119, 121, 5e6, 9e11]) assert.ok(v / boxSize(v) <= 120);
 });

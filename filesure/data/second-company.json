@@ -1,0 +1,122 @@
+{
+ "note": "This company and every figure are made up.",
+ "company": "Kaveri Snacks Private Limited",
+ "filings": [
+  {
+   "id": "K2001",
+   "form": "Incorporation",
+   "filed": "2018-04-01",
+   "financial_year": null,
+   "directors": [
+    "Nisha Rao",
+    "Imran Sheikh"
+   ],
+   "capital_inr": 500000
+  },
+  {
+   "id": "K2010",
+   "form": "Accounts",
+   "filed": "2019-10-24",
+   "financial_year": "2018-19",
+   "unit": "crores",
+   "revenue": 3.2,
+   "profit": 0.21
+  },
+  {
+   "id": "K2011",
+   "form": "Annual return",
+   "filed": "2019-11-26",
+   "financial_year": "2018-19",
+   "shareholders": 2
+  },
+  {
+   "id": "K2018",
+   "form": "Loan registered",
+   "filed": "2020-02-14",
+   "financial_year": null,
+   "lender": "Example Bank",
+   "amount_inr": 8000000
+  },
+  {
+   "id": "K2025",
+   "form": "Accounts",
+   "filed": "2020-12-18",
+   "financial_year": "2019-20",
+   "unit": "crores",
+   "revenue": 3.9,
+   "profit": 0.26
+  },
+  {
+   "id": "K2033",
+   "form": "Accounts",
+   "filed": "2021-10-28",
+   "financial_year": "2020-21",
+   "unit": "lakhs",
+   "revenue": 160,
+   "profit": -34
+  },
+  {
+   "id": "K2034",
+   "form": "Annual return",
+   "filed": "2021-11-25",
+   "financial_year": "2020-21",
+   "shareholders": 3
+  },
+  {
+   "id": "K2038",
+   "form": "Director left",
+   "filed": "2022-01-10",
+   "financial_year": null,
+   "name": "Imran Sheikh"
+  },
+  {
+   "id": "K2038",
+   "form": "Director left",
+   "filed": "2022-01-10",
+   "financial_year": null,
+   "name": "Imran Sheikh"
+  },
+  {
+   "id": "K2040",
+   "form": "Director joined",
+   "filed": "2022-01-10",
+   "financial_year": null,
+   "name": "Leela Menon"
+  },
+  {
+   "id": "K2047",
+   "form": "Accounts",
+   "filed": "2022-10-27",
+   "financial_year": "2021-22",
+   "unit": "lakhs",
+   "revenue": 2.1,
+   "profit": 0.04
+  },
+  {
+   "id": "K2059",
+   "form": "Accounts",
+   "filed": "2023-10-25",
+   "financial_year": "2022-23",
+   "unit": "crores",
+   "revenue": 2.6,
+   "profit": 0.12
+  },
+  {
+   "id": "K2070",
+   "form": "Loan repaid",
+   "filed": "2024-06-20",
+   "financial_year": null,
+   "lender": "Example Bank",
+   "amount_inr": 8000000
+  },
+  {
+   "id": "K2088",
+   "form": "Accounts",
+   "filed": "2025-10-29",
+   "financial_year": "2024-25",
+   "unit": "crores",
+   "revenue": 2.4,
+   "profit": 0.15
+  }
+ ]
+}

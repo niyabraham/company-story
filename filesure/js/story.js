@@ -177,7 +177,7 @@ function describe(year, prev, hadLoss, best) {
 
   let title;
   if (year.profit < 0) title = prev.profit < 0 ? 'Another loss' : hadLoss ? 'Back to a loss' : 'The first loss';
-  else if (prev.profit < 0) title = span === 1 ? 'The first turn to profit' : 'In profit again';
+  else if (prev.profit < 0) title = best.profit > 0 ? (span === 1 ? 'Back to profit' : 'In profit again') : 'The first turn to profit';
   else if (ratio < 0.99) title = 'Smaller, but in profit';
   else if (ratio >= 1.95) title = 'Sales doubled';
   else if (milestone(year.profit, best.profit)) title = `Profit passes ${money(milestone(year.profit, best.profit))}`;

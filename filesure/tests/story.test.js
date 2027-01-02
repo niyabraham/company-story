@@ -124,3 +124,10 @@ test('random filings never crash the story or print broken numbers', () => {
     assert.ok(!/NaN|Infinity|undefined|\[object|\bnull [a-z]|[a-z] null\b/.test(text), `round ${round}: ${text.match(/.{60}(NaN|Infinity|undefined|\[object).{30}/)?.[0]}`);
   }
 });
+
+test('a return to profit is not called the first one', () => {
+  const r = run([accounts('2018-19', 'lakhs', 90, 5), accounts('2019-20', 'lakhs', 80, -4), accounts('2020-21', 'lakhs', 85, 3)]);
+  assert.equal(chapter(r, '2020-21').title, 'Back to profit');
+  assert.equal(chapter(original, '2017-18').title, 'The first turn to profit');
+  assert.equal(chapter(original, '2021-22').title, 'In profit again');
+});

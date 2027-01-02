@@ -12,10 +12,11 @@ export function showStory(main, record, story) {
   const play = story.chapters.length ? player(record, story) : null;
   main.replaceChildren(...[
     opening(record, story),
-    play && h('section', { id: 'story', 'aria-label': 'The story, one year at a time' }, h('div', { class: 'wrap' }, play.root)),
+    play && h('section', { id: 'story', 'aria-labelledby': 'story-title' }, h('div', { class: 'wrap' },
+      h('h2', { class: 'sr', id: 'story-title' }, 'The story, one year at a time'), play.root)),
     facts(record, story),
     record.years.length && glance(story, play),
-    problems(record),
+    problems(record, play),
     filings(record),
   ].filter(Boolean));
 }
@@ -100,13 +101,13 @@ function more(items, limit, word) {
 const GROUPS = { all: 'All', fixed: 'Fixed', open: 'Could not settle', note: 'Worth knowing' };
 const TAG = { fixed: 'Fixed', open: 'Not settled', note: 'Good to know' };
 
-function problems(record) {
+function problems(record, play) {
   if (!record.problems.length) {
     return h('section', { id: 'problems', class: 'band' }, h('div', { class: 'wrap' },
       h('h2', {}, 'No problems found in the filings'),
       h('p', { class: 'lead' }, 'We checked for repeats, mixed units, missing years and dates that cannot be right.')));
   }
-  const cards = record.problems.map((p) => problem(p));
+  const cards = record.problems.map((p) => problem(p, record, play));
   const count = (key) => record.problems.filter((p) => key === 'all' || p.outcome === key).length;
   const tabs = Object.entries(GROUPS).filter(([key]) => count(key)).map(([key, label]) =>
     h('button', { type: 'button', class: 'tab', 'data-group': key, 'aria-pressed': String(key === 'all'), onclick: () => filter(key) },
@@ -122,7 +123,31 @@ function problems(record) {
     h('div', { class: 'cases' }, cards)));
 }
 
-function problem(p) {
+// From a problem, go straight to the proof: the year in the story, or the filings.
+function proof(p, all, record, play) {
+  const year = record.years.find((y) => y.fy === p.fy);
+  const compare = play && p.outcome === 'fixed' && year?.changes.length;
+  const ids = all.filter((id) => record.filings.some((r) => r.id === id));
+  return h('div', { class: 'proof' },
+    compare ? h('button', { type: 'button', class: 'button', onclick: () => {
+      play.show(p.fy, 'filed');
+      document.getElementById('story').scrollIntoView();
+    } }, 'See it before the fix') : '',
+    ids.length ? h('button', { type: 'button', class: 'button', onclick: () => findFilings(ids) },
+      ids.length === 1 ? 'See the filing' : 'See the filings') : '');
+}
+
+function findFilings(ids) {
+  const section = document.getElementById('filings');
+  const search = section.querySelector('input');
+  section.querySelector('details').open = true;
+  search.value = ids.join(', ');
+  search.dispatchEvent(new Event('input'));
+  section.scrollIntoView();
+  search.focus({ preventScroll: true });
+}
+
+function problem(p, record, play) {
   const all = [...new Set(p.ids)];
   const ids = all.length > 8 ? `${all.slice(0, 8).join(', ')} and ${all.length - 8} more` : all.join(', ');
   return h('details', { class: `case card ${p.outcome}`, id: p.anchor, 'data-outcome': p.outcome },
@@ -134,7 +159,8 @@ function problem(p) {
     h('div', { class: 'case-body' },
       h('p', {}, h('b', {}, 'We found: '), p.found),
       h('p', {}, h('b', {}, 'We did: '), p.did),
-      h('p', { class: 'meta' }, `How sure: ${p.sure.toLowerCase()}.`, ids ? ` ${all.length > 1 ? 'Filings' : 'Filing'} ${ids}.` : '')));
+      h('p', { class: 'meta' }, `How sure: ${p.sure.toLowerCase()}.`, ids ? ` ${all.length > 1 ? 'Filings' : 'Filing'} ${ids}.` : ''),
+      proof(p, all, record, play)));
 }
 
 // A small drawing of each problem, so it can be understood before it is read.
@@ -160,8 +186,9 @@ function filings(record) {
   const none = h('p', { class: 'lead', hidden: true }, 'No filing matches. Try a year, such as 2019, or a form, such as loan.');
   const moreButton = more(trs, FIRST_ROWS, 'filings');
   const search = h('input', { type: 'search', id: 'find', placeholder: 'Try “loan” or “2019”', oninput: () => {
-    const q = search.value.trim().toLowerCase();
-    trs.forEach((tr, i) => { tr.hidden = q ? !tr.textContent.toLowerCase().includes(q) : Boolean(moreButton && moreButton.isConnected && i >= FIRST_ROWS); });
+    // Commas mean “any of these”.
+    const q = search.value.toLowerCase().split(',').map((t) => t.trim()).filter(Boolean);
+    trs.forEach((tr, i) => { tr.hidden = q.length ? !q.some((t) => tr.textContent.toLowerCase().includes(t)) : Boolean(moreButton && moreButton.isConnected && i >= FIRST_ROWS); });
     none.hidden = trs.some((tr) => !tr.hidden);
   } });
   return h('section', { id: 'filings' }, h('div', { class: 'wrap' },

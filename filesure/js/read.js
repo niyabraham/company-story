@@ -46,7 +46,9 @@ function readFiling(raw, index) {
   return {
     index,
     raw: row,
-    id: row.id == null ? `Row ${index + 1}` : String(row.id),
+    info: clean(row),
+    id: numbered(row) ? String(row.id) : `Row ${index + 1}`,
+    hasId: numbered(row),
     form: typeof row.form === 'string' && row.form.trim() ? row.form.trim() : 'Unknown form',
     filed: date.iso,
     dateStyle: date.style,
@@ -55,6 +57,26 @@ function readFiling(raw, index) {
     revenue: amount(row.revenue, unit),
     profit: amount(row.profit, unit),
     revised: /revis/i.test(String(row.note ?? '')),
+  };
+}
+
+// A filing number can be text or a number. Anything else is treated as missing.
+const numbered = (row) => (typeof row.id === 'string' && row.id.trim() !== '') || Number.isFinite(row.id);
+
+// The details later steps may use, with anything of the wrong kind left out.
+// `raw` stays untouched, so the page can still show exactly what was filed.
+function clean(row) {
+  const text = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+  const size = (v) => (Number.isFinite(v) && v >= 0 ? v : null);
+  return {
+    name: text(row.name),
+    lender: text(row.lender),
+    directors: Array.isArray(row.directors) ? row.directors.map(text).filter(Boolean) : [],
+    shares: size(row.shares),
+    shareholders: size(row.shareholders),
+    capital_inr: size(row.capital_inr),
+    raised_inr: size(row.raised_inr),
+    amount_inr: size(row.amount_inr),
   };
 }
 

@@ -3,17 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>A company’s story</title>
+<title>BoxSignal: a company’s filings as a story</title>
 <meta name="description" content="A company’s official filings, turned into a story you can read in a minute.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta property="og:title" content="BoxSignal: a company’s filings as a story">
+<meta property="og:description" content="Nine years of official filings, turned into a story you can read in a minute.">
+<meta property="og:image" content="https://niyabraham.github.io/company-story/filesure/preview.png">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 9h3v5H2zM6.5 6h3v8h-3zM11 2h3v12h-3z' fill='%23a860b9'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 13h9v9H2zM13 13h9v9h-9z' fill='%239b54ac'/%3E%3Cpath d='M7.5 2h9v9h-9z' fill='%23e07000'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/geist-ext.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
+<link rel="modulepreload" href="js/read.js">
+<link rel="modulepreload" href="js/audit.js">
+<link rel="modulepreload" href="js/story.js">
+<link rel="modulepreload" href="js/view.js">
+<link rel="modulepreload" href="js/player.js">
+<link rel="modulepreload" href="js/pile.js">
+<link rel="modulepreload" href="js/dom.js">
+<link rel="modulepreload" href="js/format.js">
+<link rel="modulepreload" href="js/examples.js">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the story</a>
 <header class="top">
   <div class="wrap top-row">
+    <a class="brand" href="./">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13h9v9H2zM13 13h9v9h-9z"/><path class="signal" d="M7.5 2h9v9h-9z"/></svg>
+      <span>BoxSignal</span>
+    </a>
     <nav aria-label="On this page" id="nav" hidden>
       <a href="#story">Story</a>
       <a href="#years">Years</a>

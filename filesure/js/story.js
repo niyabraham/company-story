@@ -2,7 +2,7 @@
 
 import { fyFrom, fyStart, fyOfDate } from './read.js';
 import { byDate } from './audit.js';
-import { money, monthYear, longDate, list, count, plural, capital } from './format.js';
+import { CRORE, money, monthYear, longDate, list, count, plural, capital } from './format.js';
 
 export function tellStory(record) {
   const filled = record.years.filter((y) => !y.missing);
@@ -37,8 +37,8 @@ function summary(record, filled) {
   const out = [];
   const start = record.rows.find((r) => r.form === 'Incorporation' && r.filed);
   if (start) {
-    const who = names(start.raw.directors);
-    out.push(`The company began in ${monthYear(start.filed)}${who ? ` with ${who} as ${start.raw.directors.length === 1 ? 'director' : 'directors'}` : ''}.`);
+    const who = names(start.info.directors);
+    out.push(`The company began in ${monthYear(start.filed)}${who ? ` with ${who} as ${start.info.directors.length === 1 ? 'director' : 'directors'}` : ''}.`);
   }
   if (!filled.length) return out;
 
@@ -52,8 +52,7 @@ function summary(record, filled) {
 
   const last = filled.at(-1);
   if (last.revenue > 0) {
-    const per = Math.abs(last.profit / last.revenue * 100);
-    const amount = per < 1 ? 'less than ₹1' : `about ₹${Math.round(per).toLocaleString('en-IN')}`;
+    const amount = perHundred(last);
     out.push(last.profit >= 0
       ? `In ${last.fy} it earned ${money(last.profit)}, ${amount} of profit for every ₹100 of sales.`
       : `In ${last.fy} it lost ${money(-last.profit)}, ${amount} for every ₹100 of sales.`);
@@ -66,22 +65,22 @@ function facts(record) {
   const rows = byDate(record.rows);
   const out = [];
   const start = rows.find((r) => r.form === 'Incorporation');
-  const board = new Set(Array.isArray(start?.raw.directors) ? start.raw.directors.map(String) : []);
+  const board = new Set(start?.info.directors);
   for (const r of rows) {
-    if (r.form === 'Director joined' && r.raw.name) board.add(String(r.raw.name));
-    if (r.form === 'Director left') board.delete(String(r.raw.name));
+    if (r.form === 'Director joined' && r.info.name) board.add(r.info.name);
+    if (r.form === 'Director left') board.delete(r.info.name);
   }
   if (board.size) out.push({ label: 'Directors now', value: names([...board]) });
 
-  const holders = rows.filter((r) => r.form === 'Annual return' && r.raw.shareholders != null).at(-1);
-  if (holders) out.push({ label: 'Shareholders', value: `${holders.raw.shareholders}, as of ${holders.fy ?? longDate(holders.filed)}` });
+  const holders = rows.filter((r) => r.form === 'Annual return' && r.info.shareholders != null).at(-1);
+  if (holders) out.push({ label: 'Shareholders', value: `${holders.info.shareholders}, as of ${holders.fy ?? longDate(holders.filed)}` });
 
-  const raised = rows.filter((r) => r.form === 'Share allotment' && Number.isFinite(r.raw.raised_inr));
+  const raised = rows.filter((r) => r.form === 'Share allotment' && Number.isFinite(r.info.raised_inr));
   if (raised.length) {
-    out.push({ label: 'Raised by selling shares', value: money(raised.reduce((t, r) => t + r.raw.raised_inr, 0)) });
+    out.push({ label: 'Raised by selling shares', value: money(raised.reduce((t, r) => t + r.info.raised_inr, 0)) });
   }
-  const sum = (form) => rows.filter((r) => r.form === form && Number.isFinite(r.raw.amount_inr))
-    .reduce((t, r) => t + r.raw.amount_inr, 0);
+  const sum = (form) => rows.filter((r) => r.form === form && Number.isFinite(r.info.amount_inr))
+    .reduce((t, r) => t + r.info.amount_inr, 0);
   const taken = sum('Loan registered');
   if (taken) {
     const left = taken - sum('Loan repaid');
@@ -116,6 +115,7 @@ function chapters(record) {
   const out = [];
   let prev = null;
   let hadLoss = false;
+  const best = { revenue: 0, profit: 0 }; // the highest so far, to spot a milestone
   // A wrong date such as 1016 must not create a thousand empty years.
   const from = Math.max(Math.min(...starts), Math.max(...starts) - 150);
   for (let s = from; s <= Math.max(...starts); s += 1) {
@@ -123,16 +123,39 @@ function chapters(record) {
     const year = money_.get(fy);
     const events = placed.get(fy) ?? [];
     if (!year && !events.length) continue;
-    out.push({ fy, year: year ?? null, ...describe(year, prev, hadLoss), events });
+    out.push({ fy, year: year ?? null, ...describe(year, prev, hadLoss, best), events });
     if (year && !year.missing) {
       prev = year;
       hadLoss ||= year.profit < 0;
+      best.revenue = Math.max(best.revenue, year.revenue);
+      best.profit = Math.max(best.profit, year.profit);
     }
   }
   return out;
 }
 
-function describe(year, prev, hadLoss) {
+// The largest of ₹1, 5, 10, 50, 100… crore that this year passed for the first time.
+function milestone(now, best) {
+  let passed = null;
+  for (let size = CRORE; size <= now && size < 1e15; size *= 10) {
+    for (const mark of [size, size * 5]) if (best < mark && now >= mark) passed = mark;
+  }
+  return passed;
+}
+
+// "about ₹9", out of every ₹100 of sales.
+function perHundred(year) {
+  const per = Math.abs(year.profit / year.revenue * 100);
+  return per < 1 ? 'less than ₹1' : `about ₹${Math.round(per).toLocaleString('en-IN')}`;
+}
+
+function kept(year) {
+  if (!(year.revenue > 0) || !year.profit) return '';
+  return year.profit > 0 ? ` It kept ${perHundred(year)} of every ₹100 of sales.`
+    : ` It lost ${perHundred(year)} for every ₹100 of sales.`;
+}
+
+function describe(year, prev, hadLoss, best) {
   if (!year) return { title: 'No accounts for this year', text: '' };
   if (year.missing) {
     return { title: 'Accounts missing', text: 'No accounts are on file, so we cannot say how the year went.' };
@@ -140,7 +163,7 @@ function describe(year, prev, hadLoss) {
   const result = year.profit < 0 ? `a loss of ${money(-year.profit)}` : `a profit of ${money(year.profit)}`;
   if (!prev) {
     return { title: year.profit < 0 ? 'A first year with a loss' : 'A first year in profit',
-      text: `${capital(money(year.revenue))} of sales and ${result}.` };
+      text: `${capital(money(year.revenue))} of sales and ${result}.${kept(year)}` };
   }
   const span = fyStart(year.fy) - fyStart(prev.fy);
   const over = span === 1 ? '' : ` over ${count(span)} years`;
@@ -157,19 +180,21 @@ function describe(year, prev, hadLoss) {
   else if (prev.profit < 0) title = span === 1 ? 'The first turn to profit' : 'In profit again';
   else if (ratio < 0.99) title = 'Smaller, but in profit';
   else if (ratio >= 1.95) title = 'Sales doubled';
+  else if (milestone(year.profit, best.profit)) title = `Profit passes ${money(milestone(year.profit, best.profit))}`;
+  else if (milestone(year.revenue, best.revenue)) title = `Sales pass ${money(milestone(year.revenue, best.revenue))}`;
   else title = year.profit > prev.profit ? 'More sales, more profit' : 'More sales, less profit';
   // Percentages only make sense against the year just before, and between two profits.
   const growth = span === 1 ? {
     revenue: percent(year.revenue, prev.revenue),
     profit: year.profit > 0 && prev.profit > 0 ? percent(year.profit, prev.profit) : null,
   } : null;
-  return { title, text: `${move}, with ${result}.`, growth };
+  return { title, text: `${move}, with ${result}.${kept(year)}`, growth };
 }
 
 const percent = (now, before) => (before > 0 ? Math.round((now / before - 1) * 100) || null : null);
 
 function eventText(r) {
-  const x = r.raw;
+  const x = r.info;
   const cash = (v) => (Number.isFinite(v) ? money(v) : 'an unknown amount');
   switch (r.form) {
     case 'Incorporation':

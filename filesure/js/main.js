@@ -14,12 +14,12 @@ function show(company) {
   const empty = company.filings.length === 0;
   $('nav').hidden = empty;
   if (empty) {
-    document.title = company.name;
+    document.title = `${company.name} | BoxSignal`;
     showEmpty(main, company, openInput);
   } else {
     const record = audit(company);
     const story = tellStory(record);
-    document.title = `${company.name}: the company’s story`;
+    document.title = `${company.name} | BoxSignal`;
     showStory(main, record, story);
     $('nav').querySelector('[href="#years"]').hidden = !record.years.length;
     $('nav').querySelector('[href="#story"]').hidden = !story.chapters.length;

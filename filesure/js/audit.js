@@ -44,7 +44,7 @@ function removeRepeats(filings, add) {
   for (const row of filings) {
     const key = fingerprint(row);
     const first = seen.get(key);
-    if (first && row.raw.id != null) {
+    if (first && row.hasId) {
       row.dropped = 'Repeat of another filing';
       const styles = first.raw.filed !== row.raw.filed;
       add({
@@ -63,7 +63,7 @@ function removeRepeats(filings, add) {
   }
   const byId = new Map();
   for (const row of kept) {
-    if (row.raw.id == null) continue;
+    if (!row.hasId) continue;
     if (byId.has(row.id)) {
       add({
         kind: 'same-id', outcome: 'open', ids: [row.id],
@@ -251,8 +251,8 @@ function checkLoans(rows, add) {
   const loans = rows.filter((r) => r.form === 'Loan registered' && r.filed);
   const used = new Set();
   for (const paid of rows.filter((r) => r.form === 'Loan repaid' && r.filed)) {
-    const loan = loans.find((l) => !used.has(l) && l.raw.lender === paid.raw.lender
-      && l.raw.amount_inr === paid.raw.amount_inr);
+    const loan = loans.find((l) => !used.has(l) && l.info.lender && l.info.lender === paid.info.lender
+      && l.info.amount_inr && l.info.amount_inr === paid.info.amount_inr);
     if (!loan) {
       add({
         kind: 'loan-unknown', outcome: 'open', ids: [paid.id],
@@ -270,7 +270,7 @@ function checkLoans(rows, add) {
       kind: 'loan-order', outcome: 'open', ids: [loan.id, paid.id],
       title: 'A loan was repaid before it was taken',
       picture: { type: 'line', items: [{ name: 'Repaid', at: monthYear(paid.filed), bad: true }, { name: 'Taken', at: monthYear(loan.filed) }] },
-      found: `The ${money(loan.raw.amount_inr)} loan from ${loan.raw.lender} was registered on ${longDate(loan.filed)}, but its repayment is dated ${longDate(paid.filed)}.`,
+      found: `The ${money(loan.info.amount_inr)} loan from ${loan.info.lender} was registered on ${longDate(loan.filed)}, but its repayment is dated ${longDate(paid.filed)}.`,
       did: `We do not place the repayment in any year.${hint
         ? ` Its filing number falls between filings from ${monthYear(hint[0])} and ${monthYear(hint[1])}, so that may be the real time.` : ''} Check the loan’s closing document before relying on it.`,
       sure: 'Cannot tell',
@@ -278,7 +278,7 @@ function checkLoans(rows, add) {
   }
 }
 
-const number = (row) => { const m = /(\d+)$/.exec(row.id); return row.raw.id != null && m ? +m[1] : null; };
+const number = (row) => { const m = /(\d+)$/.exec(row.id); return row.hasId && m ? +m[1] : null; };
 
 function dateFromNumber(row, rows) {
   const n = number(row);
@@ -291,16 +291,16 @@ function dateFromNumber(row, rows) {
 }
 
 function checkDirectors(rows, add) {
-  const start = rows.find((r) => r.form === 'Incorporation' && Array.isArray(r.raw.directors));
+  const start = rows.find((r) => r.form === 'Incorporation' && r.info.directors.length);
   if (!start) return;
-  const board = new Set(start.raw.directors);
+  const board = new Set(start.info.directors);
   for (const r of byDate(rows)) {
-    if (r.form === 'Director joined') board.add(r.raw.name);
-    if (r.form === 'Director left' && !board.delete(r.raw.name)) {
+    if (r.form === 'Director joined' && r.info.name) board.add(r.info.name);
+    if (r.form === 'Director left' && !board.delete(r.info.name)) {
       add({
         kind: 'director', outcome: 'open', ids: [r.id],
         title: 'Someone left the board without ever joining it',
-        found: `${r.raw.name ?? 'An unnamed director'} is recorded as leaving, but no filing shows them joining.`,
+        found: `${r.info.name ?? 'An unnamed director'} is recorded as leaving, but no filing shows them joining.`,
         did: 'We show the departure as filed.', sure: 'Cannot tell',
       });
     }

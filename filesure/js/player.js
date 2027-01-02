@@ -30,13 +30,14 @@ export function player(record, story) {
       const bar = h('span', { class: `bar ${field}` }, value);
       return { field, value, bar };
     }) : [];
-    const plot = (field) => h('span', { class: `plot ${field}` },
+    const spoken = h('span', { class: 'sr' });
+    const plot = (field) => h('span', { class: `plot ${field}`, 'aria-hidden': 'true' },
       hasMoney ? bars.find((b) => b.field === field).bar
         : h('span', { class: 'gap' }, h('span', {}, 'No accounts')));
     const button = h('button', { type: 'button', class: 'col', onclick: () => { stop(); select(i); } },
       plot('revenue'), plot('profit'),
-      h('span', { class: 'year' }, h('span', {}, c.fy.slice(0, 4)), h('span', {}, `–${c.fy.slice(5)}`)));
-    return { c, bars, button };
+      spoken, h('span', { class: 'year', 'aria-hidden': 'true' }, h('span', {}, c.fy.slice(0, 4)), h('span', {}, `–${c.fy.slice(5)}`)));
+    return { c, bars, button, spoken };
   });
 
   const wide = chapters.length > 14;
@@ -53,7 +54,7 @@ export function player(record, story) {
     columns.map((x) => x.button)));
 
   function drawBars() {
-    for (const { c, bars, button } of columns) {
+    for (const { c, bars, spoken } of columns) {
       const shown = c.year && (mode === 'filed' ? c.year.asFiled : c.year);
       for (const { field, value, bar } of bars) {
         const v = shown[field];
@@ -67,9 +68,9 @@ export function player(record, story) {
         value.classList.toggle('marked', c.year.changes.length > 0 && mode === 'corrected');
         value.classList.toggle('wrong', c.year.changes.length > 0 && mode === 'filed');
       }
-      button.setAttribute('aria-label', bars.length
+      spoken.textContent = bars.length
         ? `${c.fy}: revenue ${money(shown.revenue)}, ${shown.profit < 0 ? 'loss' : 'profit'} ${money(Math.abs(shown.profit))}`
-        : `${c.fy}: no accounts on file`);
+        : `${c.fy}: no accounts on file`;
     }
   }
 
@@ -166,6 +167,7 @@ export function player(record, story) {
       x.button.setAttribute('aria-pressed', String(n === i));
       x.button.tabIndex = n === i ? 0 : -1;
     });
+    progress.style.setProperty('--at', chapters.length > 1 ? i / (chapters.length - 1) : 1);
     drawPanel();
     keepInView();
     if (focus) columns[i].button.focus({ preventScroll: true });
@@ -209,7 +211,8 @@ export function player(record, story) {
     root.classList.toggle('playing', Boolean(timer));
   }
 
-  const root = h('div', { class: 'player' },
+  const progress = h('div', { class: 'progress', 'aria-hidden': 'true' });
+  const root = h('div', { class: 'player' }, progress,
     h('div', { class: 'controls' },
       playButton,
       corrected.length ? h('div', { class: 'segment', role: 'group', 'aria-label': 'Which figures to show' }, modeButtons) : ''),
@@ -238,9 +241,12 @@ export function player(record, story) {
   return {
     root,
     play,
-    show(fy) {
+    show(fy, figures) {
       const i = chapters.findIndex((c) => c.fy === fy);
-      if (i >= 0) { stop(); select(i); }
+      if (i < 0) return;
+      stop();
+      if (figures) setMode(figures);
+      select(i);
     },
   };
 }

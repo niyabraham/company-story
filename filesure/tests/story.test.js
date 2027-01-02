@@ -85,3 +85,42 @@ test('a box is a round amount, and the pile stays countable', () => {
   assert.equal(boxSize(112460000), 1000000);
   for (const v of [1, 119, 121, 5e6, 9e11]) assert.ok(v / boxSize(v) <= 120);
 });
+
+const chapter = (record, fy) => tellStory(record).chapters.find((c) => c.fy === fy);
+
+test('a milestone is named once, in the year it is first passed', () => {
+  assert.equal(chapter(original, '2022-23').title, 'Sales pass ₹5 crore');
+  assert.equal(chapter(original, '2023-24').title, 'More sales, more profit');
+  assert.equal(chapter(original, '2024-25').title, 'Profit passes ₹1 crore');
+});
+
+test('each year says what was kept from ₹100 of sales', () => {
+  assert.match(chapter(original, '2024-25').text, /kept about ₹9 of every ₹100/);
+  assert.match(chapter(original, '2019-20').text, /lost about ₹11 for every ₹100/);
+  const r = run([accounts('2018-19', 'lakhs', 0, 0), accounts('2019-20', 'lakhs', 0, -2)]);
+  assert.ok(!/NaN|Infinity|₹100/.test(JSON.stringify(tellStory(r).chapters)));
+});
+
+test('random filings never crash the story or print broken numbers', () => {
+  let seed = 7; // the same "random" filings every run
+  const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const pick = (items) => items[Math.floor(next() * items.length)];
+  const any = [null, undefined, '', 'x', -5, 0, 0.5, 91, 1e18, {}, [], true];
+  const forms = ['Accounts', 'Annual return', 'Incorporation', 'Loan registered', 'Loan repaid',
+    'Director left', 'Director joined', 'Share allotment', 'Surprise'];
+  for (let round = 0; round < 1500; round += 1) {
+    const filings = Array.from({ length: Math.floor(next() * 14) }, (_, i) => (next() < 0.04 ? pick(any) : {
+      id: pick([`S${i}`, 'S1', null, {}]), form: next() < 0.9 ? pick(forms) : pick(any),
+      filed: pick(['2019-10-30', '30/10/2020', '2021-01-12', '2018-04-01', ...any]),
+      financial_year: pick(['2017-18', '2018-19', '2019-20', '2020-21', ...any]),
+      unit: pick(['lakhs', 'crores', 'rupees', 'Lakh', ...any]),
+      revenue: pick([12, 80.5, 6.3, ...any]), profit: pick([1, -3, 0.2, ...any]),
+      directors: pick([['A', 'B'], 'A', ...any]), name: pick(['A', 'B', ...any]),
+      lender: pick(['Bank', ...any]), amount_inr: pick([500000, ...any]),
+      shareholders: pick([2, ...any]), shares: pick([10, ...any]), raised_inr: pick([1000, ...any]), capital_inr: pick([1000, ...any]),
+    }));
+    const record = run(filings);
+    const text = JSON.stringify([tellStory(record), record.problems]);
+    assert.ok(!/NaN|Infinity|undefined|\[object|\bnull [a-z]|[a-z] null\b/.test(text), `round ${round}: ${text.match(/.{60}(NaN|Infinity|undefined|\[object).{30}/)?.[0]}`);
+  }
+});
